@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Drug Delivery Login</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#f5f7fa,#c3cfe2);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.box{
+width:400px;
+padding:40px;
+border-radius:20px;
+background:white;
+box-shadow:0 10px 30px rgba(0,0,0,0.1);
+text-align:center;
+}
+
+.logo{
+font-size:65px;
+}
+
+input,select{
+width:100%;
+padding:14px;
+margin:12px 0;
+border:1px solid #ddd;
+border-radius:10px;
+box-sizing:border-box;
+font-size:15px;
+}
+
+button{
+width:100%;
+padding:14px;
+border:none;
+border-radius:10px;
+background:linear-gradient(to right,#4facfe,#00f2fe);
+color:white;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.links{
+margin-top:20px;
+display:flex;
+gap:10px;
+}
+
+a{
+flex:1;
+padding:12px;
+border:1px solid #4facfe;
+border-radius:8px;
+text-decoration:none;
+color:black;
+font-weight:bold;
+}
+
+.error{
+color:red;
+font-size:14px;
+text-align:left;
+margin-top:-8px;
+margin-bottom:8px;
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<div class="logo">💊</div>
+
+<h2>Drug Delivery System</h2>
+
+<input 
+type="text" 
+id="name" 
+placeholder="Enter Name">
+
+<div class="error" id="nameError">
+Name must contain only letters and minimum 3 characters
+</div>
+
+<input 
+type="email" 
+id="email" 
+placeholder="Enter Email">
+
+<div class="error" id="emailError">
+Enter valid email address
+</div>
+
+<input 
+type="password" 
+id="password" 
+placeholder="Enter Password">
+
+<div class="error" id="passwordError">
+Password must contain minimum 6 characters
+</div>
+
+<select id="role">
+
+<option value="">Select Role</option>
+
+<option value="manufacturer">
+Manufacturer
+</option>
+
+<option value="hospital">
+Hospital
+</option>
+
+</select>
+
+<div class="error" id="roleError">
+Please select role
+</div>
+
+<button onclick="login()">
+Login
+</button>
+
+<div class="links">
+
+<a href="manufacturer_signup.html">
+Manufacturer Signup
+</a>
+
+<a href="hospital_signup.html">
+Hospital Signup
+</a>
+
+</div>
+
+<br>
+
+</div>
+
+<script>
+
+async function login(){
+
+let name =
+document.getElementById("name").value.trim();
+
+let email =
+document.getElementById("email").value.trim();
+
+let password =
+document.getElementById("password").value.trim();
+
+let role =
+document.getElementById("role").value;
+
+/* HIDE ERRORS */
+
+document.getElementById("nameError").style.display="none";
+document.getElementById("emailError").style.display="none";
+document.getElementById("passwordError").style.display="none";
+document.getElementById("roleError").style.display="none";
+
+/* VALIDATION */
+
+let valid = true;
+
+/* NAME VALIDATION */
+
+const namePattern = /^[A-Za-z ]{3,}$/;
+
+if(!namePattern.test(name)){
+
+document.getElementById("nameError")
+.style.display="block";
+
+valid = false;
+
+}
+
+/* EMAIL VALIDATION */
+
+const emailPattern =
+/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+if(!emailPattern.test(email)){
+
+document.getElementById("emailError")
+.style.display="block";
+
+valid = false;
+
+}
+
+/* PASSWORD VALIDATION */
+
+if(password.length < 6){
+
+document.getElementById("passwordError")
+.style.display="block";
+
+valid = false;
+
+}
+
+/* ROLE VALIDATION */
+
+if(role===""){
+
+document.getElementById("roleError")
+.style.display="block";
+
+valid = false;
+
+}
+
+/* STOP IF INVALID */
+
+if(!valid){
+return;
+}
+
+/* LOGIN API */
+
+const res = await fetch("/login",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+name,
+email,
+password,
+role
+
+})
+
+});
+
+if(res.ok){
+
+let user = await res.json();
+
+localStorage.setItem("id",user.id);
+localStorage.setItem("name",user.name);
+localStorage.setItem("role",role);
+
+if(role==="manufacturer"){
+
+window.location.href =
+"manufacturer_dashboard.html";
+
+}
+else{
+
+window.location.href =
+"hospital_dashboard.html";
+
+}
+
+}
+else{
+
+alert("❌ Invalid Login");
+
+}
+
+}
+
+</script>
+
+</body>
+</html>

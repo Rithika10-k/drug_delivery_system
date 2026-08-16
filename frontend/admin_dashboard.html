@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Admin Dashboard</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#eef2f7;
+}
+
+nav{
+background:#2c3e50;
+padding:15px 30px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+color:white;
+}
+
+.logo{
+font-size:24px;
+font-weight:bold;
+}
+
+.logout{
+background:white;
+padding:10px 15px;
+border-radius:8px;
+text-decoration:none;
+color:black;
+font-weight:bold;
+}
+
+.container{
+padding:25px;
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+margin-bottom:25px;
+}
+
+.topcard{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 3px 10px rgba(0,0,0,0.1);
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:25px;
+box-shadow:0 3px 10px rgba(0,0,0,0.1);
+overflow:auto;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+}
+
+th{
+background:#2c3e50;
+color:white;
+padding:12px;
+}
+
+td{
+padding:12px;
+text-align:center;
+border-bottom:1px solid #ddd;
+}
+
+</style>
+</head>
+
+<body>
+
+<nav>
+
+<div class="logo">
+🛡️ ADMIN DASHBOARD
+</div>
+
+<a href="login.html" class="logout">
+Logout
+</a>
+
+</nav>
+
+<div class="container">
+
+<div class="cards">
+
+<div class="topcard">
+<h3>Total Users</h3>
+<h1 id="userCount">0</h1>
+</div>
+
+<div class="topcard">
+<h3>Total Orders</h3>
+<h1 id="orderCount">0</h1>
+</div>
+
+<div class="topcard">
+<h3>Total Medicines</h3>
+<h1 id="medicineCount">0</h1>
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>👨‍⚕️ All Users</h2>
+
+<table>
+
+<tr>
+<th>Name</th>
+<th>Role</th>
+<th>ID</th>
+</tr>
+
+<tbody id="userTable"></tbody>
+
+</table>
+
+</div>
+
+<div class="card">
+
+<h2>📦 All Orders</h2>
+
+<table>
+
+<tr>
+<th>Hospital</th>
+<th>Manufacturer</th>
+<th>Medicine</th>
+<th>Quantity</th>
+<th>Status</th>
+<th>Payment</th>
+</tr>
+
+<tbody id="orderTable"></tbody>
+
+</table>
+
+</div>
+
+<div class="card">
+
+<h2>💊 All Medicines</h2>
+
+<table>
+
+<tr>
+<th>Manufacturer</th>
+<th>Medicine</th>
+<th>Quantity</th>
+<th>Price</th>
+</tr>
+
+<tbody id="medicineTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+async function loadUsers(){
+
+const res=await fetch('/admin/users');
+
+const data=await res.json();
+
+let html='';
+
+data.forEach(r=>{
+
+html+=`
+<tr>
+<td>${r.name}</td>
+<td>${r.role}</td>
+<td>${r.generated_id}</td>
+</tr>
+`;
+
+});
+
+userTable.innerHTML=html;
+document.getElementById("userCount").innerHTML=data.length;
+
+}
+
+loadUsers();
+
+async function loadOrders(){
+
+const res=await fetch('/admin/orders');
+
+const data=await res.json();
+
+let html='';
+
+data.forEach(r=>{
+
+html+=`
+<tr>
+<td>${r.hospital_id}</td>
+<td>${r.manufacturer_id}</td>
+<td>${r.medicine_name}</td>
+<td>${r.quantity}</td>
+<td>${r.status}</td>
+<td>${r.payment_status}</td>
+</tr>
+`;
+
+});
+
+orderTable.innerHTML=html;
+document.getElementById("orderCount").innerHTML=data.length;
+
+}
+
+loadOrders();
+
+async function loadMedicines(){
+
+const res=await fetch('/admin/medicines');
+
+const data=await res.json();
+
+let html='';
+
+data.forEach(r=>{
+
+html+=`
+<tr>
+<td>${r.manufacturer_id}</td>
+<td>${r.medicine_name}</td>
+<td>${r.quantity}</td>
+<td>₹ ${r.price}</td>
+</tr>
+`;
+
+});
+
+medicineTable.innerHTML=html;
+document.getElementById("medicineCount").innerHTML=data.length;
+
+}
+
+loadMedicines();
+
+</script>
+
+</body>
+</html>

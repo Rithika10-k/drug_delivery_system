@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Hospital Dashboard</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#eef2f7;
+}
+
+nav{
+background:linear-gradient(to right,#2193b0,#6dd5ed);
+padding:15px 30px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+color:white;
+}
+
+.logo{
+font-size:24px;
+font-weight:bold;
+}
+
+.profile{
+display:flex;
+align-items:center;
+gap:10px;
+}
+
+.profile img{
+width:45px;
+height:45px;
+border-radius:50%;
+background:white;
+padding:3px;
+}
+
+.logout{
+background:white;
+padding:10px 15px;
+border-radius:8px;
+text-decoration:none;
+color:black;
+font-weight:bold;
+}
+
+.container{
+padding:25px;
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+margin-bottom:25px;
+}
+
+.topcard{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 3px 10px rgba(0,0,0,0.1);
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:25px;
+box-shadow:0 3px 10px rgba(0,0,0,0.1);
+overflow:auto;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+}
+
+th{
+background:#2193b0;
+color:white;
+padding:12px;
+}
+
+td{
+padding:12px;
+text-align:center;
+border-bottom:1px solid #ddd;
+}
+
+input,select{
+padding:10px;
+border:1px solid #ccc;
+border-radius:8px;
+margin:3px;
+}
+
+button{
+padding:10px 15px;
+border:none;
+border-radius:8px;
+background:#2193b0;
+color:white;
+font-weight:bold;
+cursor:pointer;
+margin:3px;
+}
+
+.payment-box{
+background:#f8f9fa;
+padding:10px;
+border-radius:10px;
+}
+
+.card-inputs{
+display:none;
+margin-top:10px;
+}
+
+.card-inputs input{
+width:90%;
+}
+
+.invoice-btn{
+background:#8e44ad;
+}
+
+.success-btn{
+background:green;
+cursor:not-allowed;
+}
+
+.cancel-btn{
+background:red;
+}
+
+.wait-btn{
+background:gray;
+cursor:not-allowed;
+}
+
+.receive-btn{
+background:green;
+}
+
+</style>
+</head>
+
+<body>
+
+<nav>
+
+<div class="logo">
+🏥 DRUG DELIVERY SYSTEM
+</div>
+
+<div class="profile">
+
+<img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+
+<div>
+<b id="name"></b><br>
+<small id="id"></small>
+</div>
+
+<a href="#" class="logout" onclick="logout()">
+Logout
+</a>
+
+</div>
+
+</nav>
+
+<div class="container">
+
+<div class="cards">
+
+<div class="topcard">
+<h3>Available Medicines</h3>
+<h1 id="medicineCount">0</h1>
+</div>
+
+<div class="topcard">
+<h3>Your Orders</h3>
+<h1 id="orderCount">0</h1>
+</div>
+
+<div class="topcard">
+<h3>Delivered Orders</h3>
+<h1 id="deliveredCount">0</h1>
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>💊 Available Medicines</h2>
+
+<table>
+
+<tr>
+<th>Manufacturer ID</th>
+<th>Medicine</th>
+<th>Stock</th>
+<th>Unit Price</th>
+<th>Order</th>
+</tr>
+
+<tbody id="medicineTable"></tbody>
+
+</table>
+
+</div>
+
+<div class="card">
+
+<h2>📦 Your Orders</h2>
+
+<table>
+
+<tr>
+<th>Manufacturer</th>
+<th>Medicine</th>
+<th>Quantity</th>
+<th>Total Amount</th>
+<th>Status</th>
+<th>Payment</th>
+<th>Action</th>
+</tr>
+
+<tbody id="orderTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+const id = localStorage.getItem("id");
+const name = localStorage.getItem("name");
+
+document.getElementById("id").innerHTML = id;
+document.getElementById("name").innerHTML = name;
+
+function logout(){
+
+localStorage.clear();
+window.location.href = "login.html";
+
+}
+
+async function loadMedicines(){
+
+const res = await fetch('/medicines');
+const data = await res.json();
+
+let html='';
+
+data.forEach((r,index)=>{
+
+const unitPrice = Number(r.price);
+
+html += `
+
+<tr>
+
+<td>${r.manufacturer_id}</td>
+
+<td>${r.medicine_name}</td>
+
+<td>${r.quantity}</td>
+
+<td>₹ ${unitPrice}</td>
+
+<td>
+
+<input type="number"
+id="qty${index}"
+placeholder="Qty"
+min="1">
+
+<button onclick="placeOrder(
+'${r.manufacturer_id}',
+'${r.medicine_name}',
+${unitPrice},
+'qty${index}'
+)">
+Order
+</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+document.getElementById("medicineTable").innerHTML = html;
+document.getElementById("medicineCount").innerHTML = data.length;
+
+}
+
+loadMedicines();
+
+async function placeOrder(manu,medicine,price,inputId){
+
+const qty = Number(document.getElementById(inputId).value);
+
+if(qty <= 0 || isNaN(qty)){
+
+alert("Enter Valid Quantity");
+return;
+
+}
+
+const unitPrice = Number(price);
+
+const totalAmount = unitPrice * qty;
+
+await fetch('/place_order',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({
+
+hospital_id:id,
+hospital_name:name,
+manufacturer_id:manu,
+medicine_name:medicine,
+
+quantity:qty,
+
+unit_price:unitPrice,
+amount:totalAmount,
+
+status:"Pending",
+payment_status:"Pending",
+received:"No"
+
+})
+
+});
+
+alert(
+"✅ Order Placed Successfully\n\n"+
+"Quantity : "+qty+"\n"+
+"Unit Price : ₹ "+unitPrice+"\n"+
+"Total Amount : ₹ "+totalAmount
+);
+
+loadOrders();
+
+}
+
+async function loadOrders(){
+
+const res = await fetch('/hospital_orders/'+id);
+const data = await res.json();
+
+let html='';
+
+let delivered=0;
+
+data.forEach((r,index)=>{
+
+if(r.status==="Delivered"){
+delivered++;
+}
+
+const quantity = Number(r.quantity) || 0;
+
+const total = Number(r.amount) || 0;
+
+html += `
+
+<tr>
+
+<td>${r.manufacturer_id}</td>
+
+<td>${r.medicine_name}</td>
+
+<td>${quantity}</td>
+
+<td>
+<b>₹ ${total}</b>
+</td>
+
+<td>
+<b>${r.status}</b>
+</td>
+
+<td>
+
+<div class="payment-box">
+
+${
+r.payment_status==="Paid"
+
+?
+
+`
+
+<button class="success-btn">
+✅ Payment Successful
+</button>
+
+`
+
+:
+
+`
+
+<h4>
+Total : ₹ ${total}
+</h4>
+
+<select id="pay${index}"
+onchange="toggleCard(${index})">
+
+<option value="">
+Select Payment
+</option>
+
+<option value="Cash On Delivery">
+Cash On Delivery
+</option>
+
+<option value="Card">
+Card Payment
+</option>
+
+</select>
+
+<div class="card-inputs"
+id="cardBox${index}">
+
+<input type="text"
+id="cardname${index}"
+placeholder="Card Holder Name">
+
+<input type="text"
+id="cardnumber${index}"
+placeholder="Card Number">
+
+<input type="text"
+id="expiry${index}"
+placeholder="MM/YY">
+
+<input type="password"
+id="cvv${index}"
+placeholder="CVV">
+
+</div>
+
+<button onclick="payment(
+'${r._id}',
+${index},
+${total}
+)">
+💳 Pay Now
+</button>
+
+`
+}
+
+<button class="invoice-btn"
+onclick="downloadInvoice(
+'${r.manufacturer_id}',
+'${r.medicine_name}',
+'${quantity}',
+'${total}'
+)">
+🧾 Invoice
+</button>
+
+</div>
+
+</td>
+
+<td>
+
+${
+r.received==="Yes"
+
+?
+
+`
+
+<button class="success-btn">
+✅ Received
+</button>
+
+`
+
+:
+
+r.status==="Delivered"
+
+?
+
+`
+
+<button onclick="received('${r._id}')"
+class="receive-btn">
+
+📥 Mark Received
+
+</button>
+
+`
+
+:
+
+`
+
+<button disabled class="wait-btn">
+
+Waiting Delivery
+
+</button>
+
+`
+}
+
+${
+r.received==="Yes"
+
+?
+
+``
+
+:
+
+`
+
+<button onclick="cancelOrder('${r._id}')"
+class="cancel-btn">
+
+Cancel
+
+</button>
+
+`
+}
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+document.getElementById("orderTable").innerHTML = html;
+
+document.getElementById("orderCount").innerHTML = data.length;
+
+document.getElementById("deliveredCount").innerHTML = delivered;
+
+}
+
+loadOrders();
+
+function toggleCard(index){
+
+const method =
+document.getElementById("pay"+index).value;
+
+if(method==="Card"){
+
+document.getElementById("cardBox"+index)
+.style.display="block";
+
+}
+else{
+
+document.getElementById("cardBox"+index)
+.style.display="none";
+
+}
+
+}
+
+async function payment(id,index,amount){
+
+const payment_method =
+document.getElementById("pay"+index).value;
+
+if(payment_method===""){
+
+alert("Select Payment Method");
+return;
+
+}
+
+if(payment_method==="Card"){
+
+const cardname =
+document.getElementById("cardname"+index).value;
+
+const cardnumber =
+document.getElementById("cardnumber"+index).value;
+
+const expiry =
+document.getElementById("expiry"+index).value;
+
+const cvv =
+document.getElementById("cvv"+index).value;
+
+if(
+cardname==="" ||
+cardnumber==="" ||
+expiry==="" ||
+cvv===""
+){
+
+alert("Fill Card Details");
+return;
+
+}
+
+if(cardnumber.length < 12){
+
+alert("Invalid Card Number");
+return;
+
+}
+
+if(cvv.length < 3){
+
+alert("Invalid CVV");
+return;
+
+}
+
+}
+
+await fetch('/payment',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({
+
+id,
+payment_method,
+amount,
+payment_status:"Paid"
+
+})
+
+});
+
+alert(
+"✅ Payment Successful\n\n"+
+"Paid Amount : ₹ "+amount
+);
+
+loadOrders();
+
+}
+
+function downloadInvoice(manu,medicine,qty,amount){
+
+const content = `
+
+================================
+
+DRUG DELIVERY SYSTEM
+
+================================
+
+Manufacturer ID : ${manu}
+
+Medicine : ${medicine}
+
+Quantity : ${qty}
+
+Total Amount : ₹ ${amount}
+
+Date :
+${new Date().toLocaleString()}
+
+Payment Successful
+
+Thank You
+
+================================
+
+`;
+
+const blob = new Blob(
+[content],
+{type:"text/plain"}
+);
+
+const a = document.createElement("a");
+
+a.href = URL.createObjectURL(blob);
+
+a.download = "Invoice.txt";
+
+a.click();
+
+}
+
+async function received(id){
+
+await fetch('/received',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({
+
+id,
+received:"Yes"
+
+})
+
+});
+
+alert('✅ Order Received');
+
+loadOrders();
+
+}
+
+async function cancelOrder(id){
+
+await fetch('/cancel',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({id})
+
+});
+
+alert('❌ Order Cancelled');
+
+loadOrders();
+
+}
+
+</script>
+
+</body>
+</html>
